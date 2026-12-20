@@ -246,4 +246,47 @@ final class PaperlessHelpersTest extends TestCase
 
         $this->assertTrue($row['paperless']);
     }
+
+    // ---- liveAttachedDocs -------------------------------------------------
+
+    public function testLiveAttachedDocsKeepsDocsWhoseAttachmentStillExists(): void
+    {
+        $registry = [
+            12 => ['att' => 'up1', 'title' => 'Invoice'],
+            34 => ['att' => 'up2', 'title' => 'Contract'],
+        ];
+
+        $this->assertSame($registry, PaperlessHelpers::liveAttachedDocs($registry, ['up1', 'up2', 'native9']));
+    }
+
+    public function testLiveAttachedDocsDropsDocsWhoseAttachmentWasRemoved(): void
+    {
+        // The user removed "Invoice" in the compose window: its row is gone, so
+        // re-attaching document 12 must not be refused as a duplicate.
+        $registry = [
+            12 => ['att' => 'up1', 'title' => 'Invoice'],
+            34 => ['att' => 'up2', 'title' => 'Contract'],
+        ];
+
+        $this->assertSame(
+            [34 => ['att' => 'up2', 'title' => 'Contract']],
+            PaperlessHelpers::liveAttachedDocs($registry, ['up2'])
+        );
+    }
+
+    public function testLiveAttachedDocsMatchesIntegerAttachmentIds(): void
+    {
+        // RC 1.7 upload ids come back from the DB as strings, but may be ints.
+        $this->assertSame(
+            [12 => ['att' => '7', 'title' => 'Invoice']],
+            PaperlessHelpers::liveAttachedDocs([12 => ['att' => '7', 'title' => 'Invoice']], [7])
+        );
+    }
+
+    public function testLiveAttachedDocsDropsMalformedEntries(): void
+    {
+        // A pre-fix session stored a plain list of document ids (no attachment
+        // id) — those can't be verified, so they're dropped instead of blocking.
+        $this->assertSame([], PaperlessHelpers::liveAttachedDocs([0 => 12, 1 => 34], ['up1']));
+    }
 }

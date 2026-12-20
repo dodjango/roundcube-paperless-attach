@@ -1175,6 +1175,26 @@ class paperless_attach extends rcube_plugin
     }
 
     /**
+     * Ids of the attachments currently on a compose — from wherever this
+     * Roundcube version keeps them (see `inject_attachment()`): the `uploads`
+     * table on 1.7+ (upload_id, which is what `insert_uploaded_file()` stored),
+     * the compose session on 1.6.x. A removed attachment is absent from both.
+     *
+     * @param string $cid the validated compose id
+     * @return array attachment ids
+     */
+    private function compose_attachment_ids($cid)
+    {
+        $rcmail = rcmail::get_instance();
+
+        if (PaperlessHelpers::usesUploadsTable($rcmail)) {
+            return array_column((array) $rcmail->list_uploaded_files($cid), 'id');
+        }
+
+        return array_keys((array) ($_SESSION['compose_data_' . $cid]['attachments'] ?? []));
+    }
+
+    /**
      * plugin.paperless.spike_attach — flag-gated de-risking spike (NEVER ships).
      *
      * Generates a minimal valid one-page PDF to a temp file and injects it via
@@ -1275,8 +1295,14 @@ class paperless_attach extends rcube_plugin
         $limit       = $this->effective_upload_limit();
         $limit_human = $this->human_size($limit);
 
-        // Per-compose duplicate registry: ids already attached THIS compose session.
-        $attachedIds = (array) ($_SESSION['compose_data_' . $cid]['paperless_attached_ids'] ?? []);
+        // Per-compose duplicate registry: docId => [attachment id, title] for the
+        // documents attached THIS compose session — reduced to those whose
+        // attachment is still on the compose, so a removed document can be
+        // attached again.
+        $attached_docs = PaperlessHelpers::liveAttachedDocs(
+            (array) ($_SESSION['compose_data_' . $cid]['paperless_attached'] ?? []),
+            $this->compose_attachment_ids($cid)
+        );
 
         $items    = [];
         $attached = 0;
@@ -1292,8 +1318,8 @@ class paperless_attach extends rcube_plugin
             }
 
             // 2) Duplicate guard — already attached this compose session.
-            if (in_array($docId, $attachedIds, true)) {
-                $items[] = ['id' => $docId, 'title' => '', 'status' => 'duplicate'];
+            if (isset($attached_docs[$docId])) {
+                $items[] = ['id' => $docId, 'title' => (string) ($attached_docs[$docId]['title'] ?? ''), 'status' => 'duplicate'];
                 continue;
             }
 
@@ -1354,9 +1380,11 @@ class paperless_attach extends rcube_plugin
 
             $name = $this->sanitize_pdf_name($title);
 
-            if ($this->inject_attachment($cid, $tmp, $name, 'application/pdf') !== false) {
-                $items[]       = ['id' => $docId, 'title' => $title, 'status' => 'ok'];
-                $attachedIds[] = $docId;
+            $att_id = $this->inject_attachment($cid, $tmp, $name, 'application/pdf');
+
+            if ($att_id !== false) {
+                $items[]                = ['id' => $docId, 'title' => $title, 'status' => 'ok'];
+                $attached_docs[$docId]  = ['att' => (string) $att_id, 'title' => $title];
                 $attached++;
             }
             else {
@@ -1364,8 +1392,10 @@ class paperless_attach extends rcube_plugin
             }
         }
 
-        // Persist the duplicate registry for this compose session.
-        $_SESSION['compose_data_' . $cid]['paperless_attached_ids'] = array_values(array_unique($attachedIds));
+        // Persist the duplicate registry for this compose session (and drop the
+        // pre-fix bare id list, which never forgot a removed attachment).
+        $_SESSION['compose_data_' . $cid]['paperless_attached'] = $attached_docs;
+        unset($_SESSION['compose_data_' . $cid]['paperless_attached_ids']);
 
         $this->send_attach_result([
             'attached'    => $attached,

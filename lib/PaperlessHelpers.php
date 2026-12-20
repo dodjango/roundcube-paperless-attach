@@ -188,4 +188,30 @@ class PaperlessHelpers
 
         return $att;
     }
+
+    /**
+     * Reduce the per-compose "already attached" registry to documents whose
+     * attachment is still present in the compose window.
+     *
+     * The registry maps a Paperless document id to the compose attachment it
+     * produced (`['att' => <attachment id>, 'title' => <doc title>]`). When the
+     * user removes that attachment, its id disappears from the compose's live
+     * attachment list — so the document is no longer "attached" and may be
+     * attached again. Entries without an attachment id (a pre-fix session that
+     * stored a bare id list) can't be verified and are dropped.
+     *
+     * @param array $registry      docId => ['att' => string, 'title' => string]
+     * @param array $liveAttIds    ids of the attachments currently on the compose
+     * @return array the registry entries that are still live (keys preserved)
+     */
+    public static function liveAttachedDocs(array $registry, array $liveAttIds): array
+    {
+        $live = array_map('strval', $liveAttIds);
+
+        return array_filter($registry, static function ($entry) use ($live) {
+            return is_array($entry)
+                && isset($entry['att'])
+                && in_array((string) $entry['att'], $live, true);
+        });
+    }
 }
