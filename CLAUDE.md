@@ -153,6 +153,23 @@ glue — colours/spacing come from Elastic `var(--color-*)` tokens (no hex liter
   class). Clicks resolve `paperlessSaveAttachment()` from `window` → `opener` → `parent` (the upload +
   toast run wherever the plugin JS is alive: the main mail window, which loads it for `action ∈ {'',
   show, preview, get}`).
+- **"Already attached" is derived from the LIVE attachment list, not remembered.** `action_attach`
+  keeps `compose_data_<id>.paperless_attached` = `docId => [att => attachment id, title]` and prunes
+  it through `PaperlessHelpers::liveAttachedDocs()` against `compose_attachment_ids()` (1.7+:
+  `list_uploaded_files($cid)` upload ids; 1.6.x: the session `attachments` keys) on every request.
+  The old bare id list (`paperless_attached_ids`) never forgot a removed attachment, so remove →
+  re-attach the same document was refused as a duplicate (with an empty title). Don't go back to an
+  append-only registry.
+- **Paperless-ngx 3.x defaults (hit on the live stack 2026-12-18, `:latest` → 3.6.2):** (1) with
+  `PAPERLESS_URL` set, `ALLOWED_HOSTS` is only that host + localhost → the internal
+  `paperless-webserver:8000` gets HTTP 400 `DisallowedHost`, which the plugin surfaces as *Paperless
+  is unreachable* (fix: `PAPERLESS_ALLOWED_HOSTS` incl. the internal name). (2) Exact duplicates are
+  consumed, not rejected, unless `PAPERLESS_CONSUMER_DELETE_DUPLICATES=true` — without it the
+  "It is a duplicate of …" FAILURE never comes and *already exists* never shows. Both are Paperless
+  config, documented in README *Configure*; the live stack now pins `paperless-ngx:3.6`.
+- **Smoke-testing attach needs an OCR'd PDF.** A text-layer ("born-digital") PDF gets no archive
+  version, and attach skips it by design (`no_archive`). For a throwaway test document use an
+  image-only PDF (e.g. PIL-rendered text saved as PDF) so Paperless OCRs it and creates an archive.
 - **Paperless upload contract:** `POST /api/documents/post_document/` returns HTTP 200 with the consume
   task UUID as a JSON string; `GET /api/tasks/?task_id=` returns Celery `status` (PENDING/STARTED/
   SUCCESS/FAILURE) + `result`. Send `Accept: */*` (406 otherwise); cURL uses `CURLFile` multipart.

@@ -22,7 +22,7 @@ token is stored **encrypted** and all Paperless traffic stays **server-side**.
 - 🖇️ Attaches the searchable **archive PDF**, fetched server-side.
 - 📥 **Save received attachments to Paperless** — a per-attachment button (and one in the attachment preview toolbar after *Open*) uploads the file server-side; the async import is polled and reported (saved ✓ / already exists / failed).
 - 🔐 Token stored encrypted; token + Paperless URL never reach the browser (single server-side proxy).
-- 🧰 Oversize rejected before download, born-digital docs skipped, per-item batch results, no duplicate attaches.
+- 🧰 Oversize rejected before download, born-digital docs skipped, per-item batch results, no duplicate attaches (a removed document can be attached again).
 - 🐳 Survives `:latest` (bind-mount + `ROUNDCUBEMAIL_PLUGINS`, no image build).
 
 | Compose button | Settings — token + connection test |
@@ -64,6 +64,11 @@ Set PHP `upload_max_filesize` / `post_max_size` / `memory_limit` **≥** your Ro
 - **Token** (per user): *Settings → Paperless* → paste your Paperless API token → *Save* → *Test connection*.
 - **Paperless URL** (server-side): copy `config.inc.php.dist` → `config.inc.php` and set `$config['paperless_url']`. It is server-fixed (SSRF guard — no per-user URL field); the default `http://paperless-webserver:8000` is an internal Docker hostname, so most installs must change it.
 - **Max upload size** (optional, server-side): `$config['paperless_max_upload_size']` caps a received attachment uploaded to Paperless (default `100M`; `0` disables the guard).
+
+**Paperless-ngx 3.x** changed two defaults that silently break this plugin — set both on the **Paperless** side:
+
+- `PAPERLESS_ALLOWED_HOSTS` — with `PAPERLESS_URL` set, Paperless now only accepts its public hostname (+ `localhost`). If `paperless_url` uses an internal name (e.g. `paperless-webserver`), every call gets HTTP 400 and the plugin reports *Paperless is unreachable*. Add the internal name: `PAPERLESS_ALLOWED_HOSTS=paperless.example.com,paperless-webserver`.
+- `PAPERLESS_CONSUMER_DELETE_DUPLICATES=true` — otherwise Paperless imports an exact duplicate as a second document, and *Save to Paperless* reports *saved* instead of *already exists*.
 
 ## Security
 
