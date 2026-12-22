@@ -68,7 +68,7 @@ Set PHP `upload_max_filesize` / `post_max_size` / `memory_limit` **≥** your Ro
 **Paperless-ngx 3.x** changed two defaults that silently break this plugin — set both on the **Paperless** side:
 
 - `PAPERLESS_ALLOWED_HOSTS` — with `PAPERLESS_URL` set, Paperless now only accepts its public hostname (+ `localhost`). If `paperless_url` uses an internal name (e.g. `paperless-webserver`), every call gets HTTP 400 and the plugin reports *Paperless is unreachable*. Add the internal name: `PAPERLESS_ALLOWED_HOSTS=paperless.example.com,paperless-webserver`.
-- `PAPERLESS_CONSUMER_DELETE_DUPLICATES=true` — otherwise Paperless imports an exact duplicate as a second document, and *Save to Paperless* reports *saved* instead of *already exists*.
+- `PAPERLESS_CONSUMER_DELETE_DUPLICATES=true` — otherwise Paperless imports an exact duplicate as a second document, and *Save to Paperless* reports *saved* instead of *already exists*. Plugin versions up to 1.2.3 report such a duplicate as *failed* on Paperless 3.6.
 
 ## Security
 
