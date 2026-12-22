@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The format is loosely based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to semantic versioning.
 
+## [1.2.4](https://github.com/dodjango/roundcube-paperless-attach/compare/v1.2.3...v1.2.4) (2026-12-22)
+
+
+### Bug Fixes
+
+* **attach:** allow re-attaching a document after removing it ([#13](https://github.com/dodjango/roundcube-paperless-attach/issues/13)) ([818f1d6](https://github.com/dodjango/roundcube-paperless-attach/commit/818f1d6c3230429808174a8bcbfb18cef2e46fba))
+* **save:** recognise duplicates on Paperless API v10 ([#15](https://github.com/dodjango/roundcube-paperless-attach/issues/15)) ([f33bb5a](https://github.com/dodjango/roundcube-paperless-attach/commit/f33bb5acb92e82460c4a52cab36e14f1b37bfa8c))
+
 ## [1.2.3](https://github.com/dodjango/roundcube-paperless-attach/compare/v1.2.2...v1.2.3) (2026-09-07)
 
 
