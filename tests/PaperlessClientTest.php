@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../lib/PaperlessClient.php';
+require_once __DIR__ . '/../lib/PaperlessHelpers.php';
 
 /**
  * Test double: overrides the three wire-transport SEAMS of PaperlessClient
@@ -249,6 +250,33 @@ final class PaperlessClientTest extends TestCase
         $t = $c->getTaskStatus('abcdef12-3456-7890-abcd-ef1234567890');
         $this->assertSame('FAILURE', $t['status']);
         $this->assertSame(7, $t['related_document']);
+    }
+
+    public function testGetTaskStatusReportsApiV10Duplicate(): void
+    {
+        // Paperless API v10 has no `result` / `related_document`.
+        $c = $this->client();
+        $c->pushResponse(200, ['results' => [[
+            'status'               => 'failure',
+            'result_data'          => ['duplicate_of' => 2008, 'duplicate_in_trash' => false],
+            'related_document_ids' => [2008],
+        ]]]);
+        $t = $c->getTaskStatus('abcdef12-3456-7890-abcd-ef1234567890');
+        $this->assertSame('duplicate', PaperlessHelpers::mapTaskStatus($t['status'], $t['result']));
+        $this->assertSame(2008, $t['related_document']);
+    }
+
+    public function testGetTaskStatusKeepsOtherApiV10FailuresAsFailure(): void
+    {
+        $c = $this->client();
+        $c->pushResponse(200, ['results' => [[
+            'status'               => 'failure',
+            'result_data'          => ['error_message' => 'OCR failed'],
+            'related_document_ids' => [],
+        ]]]);
+        $t = $c->getTaskStatus('abcdef12-3456-7890-abcd-ef1234567890');
+        $this->assertSame('failure', PaperlessHelpers::mapTaskStatus($t['status'], $t['result']));
+        $this->assertNull($t['related_document']);
     }
 
     public function testGetTaskStatusNullOnEmptyOrError(): void

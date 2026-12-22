@@ -526,11 +526,19 @@ class PaperlessClient
             return null;
         }
 
-        $related = $task['related_document'] ?? null;
+        // Paperless API v10 replaced `result` / `related_document` with structured
+        // `result_data` / `related_document_ids`; older versions send the former.
+        $related = $task['related_document'] ?? $task['related_document_ids'][0] ?? null;
+        $result  = (string) ($task['result'] ?? '');
+
+        if ($result === '' && isset($task['result_data']['duplicate_of'])) {
+            // Same wording as the pre-v10 text that mapTaskStatus() looks for.
+            $result = 'It is a duplicate of document #' . (int) $task['result_data']['duplicate_of'];
+        }
 
         return [
             'status'           => strtoupper((string) ($task['status'] ?? '')),
-            'result'           => (string) ($task['result'] ?? ''),
+            'result'           => $result,
             'related_document' => $related !== null && ctype_digit((string) $related) ? (int) $related : null,
         ];
     }

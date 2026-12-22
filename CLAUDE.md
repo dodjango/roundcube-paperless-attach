@@ -173,6 +173,10 @@ glue — colours/spacing come from Elastic `var(--color-*)` tokens (no hex liter
 - **Paperless upload contract:** `POST /api/documents/post_document/` returns HTTP 200 with the consume
   task UUID as a JSON string; `GET /api/tasks/?task_id=` returns Celery `status` (PENDING/STARTED/
   SUCCESS/FAILURE) + `result`. Send `Accept: */*` (406 otherwise); cURL uses `CURLFile` multipart.
+  The wildcard Accept also means we get the server's NEWEST API version: **v10** (Paperless 3.6)
+  sends lowercase `status` and replaces `result` / `related_document` with `result_data`
+  (`{duplicate_of: <id>, …}`) / `related_document_ids`. `getTaskStatus()` accepts both shapes; before
+  that, a v10 duplicate showed up as a generic *failed*.
 
 ## Conventions
 
